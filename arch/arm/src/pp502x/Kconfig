@@ -81,3 +81,29 @@ config PP502X_ONESHOT
 		counts microseconds and the longest delay is 0x1fffffff
 		microseconds, about 537 seconds.  The current count is a 32-bit
 		microsecond counter, which wraps after about 71 minutes.
+
+config PP502X_USBDEV
+	bool "PP502x USB device controller"
+	default n
+	depends on USBDEV && SCHED_LPWORK
+	select USBDEV_DMA
+	---help---
+		Driver for the USB device controller (endpoint 0 and two more,
+		each with an IN and an OUT pipe).
+
+config PP502X_USB_FULLSPEED
+	bool "Force full speed"
+	default n
+	depends on PP502X_USBDEV
+
+config PP502X_USBDEV_EP0BUF
+	int "Control transfer data buffer in bytes"
+	default 256
+	range 64 4096
+	depends on PP502X_USBDEV
+
+config PP502X_USBDEV_DEBOUNCE_MS
+	int "Cable-detect debounce in milliseconds"
+	default 200
+	range 0 2000
+	depends on PP502X_USBDEV
