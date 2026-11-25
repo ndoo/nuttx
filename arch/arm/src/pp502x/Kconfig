@@ -60,3 +60,29 @@ config PP502X_I2C_CLKDIV
 		The minimum is 0x06, below which writes to the PMU of the iPod
 		Video fail.  The maximum is 0x1000, because the longer transfers
 		at larger dividers risk exceeding the timeout of one second.
+
+config PP502X_USBDEV
+	bool "PP502x USB device controller"
+	default n
+	depends on USBDEV && SCHED_LPWORK
+	select USBDEV_DMA
+	---help---
+		Driver for the USB device controller (endpoint 0 and two more,
+		each with an IN and an OUT pipe).
+
+config PP502X_USB_FULLSPEED
+	bool "Force full speed"
+	default n
+	depends on PP502X_USBDEV
+
+config PP502X_USBDEV_EP0BUF
+	int "Control transfer data buffer in bytes"
+	default 256
+	range 64 4096
+	depends on PP502X_USBDEV
+
+config PP502X_USBDEV_DEBOUNCE_MS
+	int "Cable-detect debounce in milliseconds"
+	default 200
+	range 0 2000
+	depends on PP502X_USBDEV
