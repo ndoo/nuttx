@@ -46,9 +46,12 @@
 #include <nuttx/usb/pp502x_usb_ci.h>
 #include <arch/chip/pp502x_cache.h>
 
+#include <arch/board/board.h>
+
 #include "arm_internal.h"
 #include "chip.h"
 #include "hardware/pp502x_usb.h"
+#include "pp502x_gpio.h"
 
 /****************************************************************************
  * Pre-processor Definitions
@@ -237,8 +240,7 @@ static void pp502x_usb_poweroff(void)
 
 static bool pp502x_usb_ci_cable(FAR struct pp502x_ci_lower_s *lower)
 {
-  return (getreg32(PP502X_USB_GPIOL(USB_GPIO_INPUT_VAL)) &
-          USB_VBUS_PIN) != 0;
+  return pp502x_gpio_get(GPIO_USB_VBUS);
 }
 
 /****************************************************************************
@@ -339,30 +341,13 @@ static void pp502x_usb_schedule(unsigned int delay_ms)
  * Name: pp502x_usb_cableisr
  *
  * Description:
- *   The pin interrupt is a level.  It is re-armed for the opposite level
- *   before it is cleared, so the next change fires it.  A change restarts
- *   the debounce time.
+ *   The pin interrupts on each change.  A change restarts the debounce
+ *   time.
  *
  ****************************************************************************/
 
 static int pp502x_usb_cableisr(int irq, FAR void *context, FAR void *arg)
 {
-  if ((getreg32(PP502X_USB_GPIOL(USB_GPIO_INT_STAT)) & USB_VBUS_PIN) == 0)
-    {
-      return OK;
-    }
-
-  if (pp502x_usb_ci_cable(&g_lower))
-    {
-      modifyreg32(PP502X_USB_GPIOL(USB_GPIO_INT_LEV), USB_VBUS_PIN, 0);
-    }
-  else
-    {
-      modifyreg32(PP502X_USB_GPIOL(USB_GPIO_INT_LEV), 0, USB_VBUS_PIN);
-    }
-
-  putreg32(USB_VBUS_PIN, PP502X_USB_GPIOL(USB_GPIO_INT_CLR));
-
   g_retries = 0;
   pp502x_usb_schedule(CONFIG_PP502X_USBDEV_DEBOUNCE_MS);
   return OK;
@@ -372,8 +357,7 @@ static int pp502x_usb_cableisr(int irq, FAR void *context, FAR void *arg)
  * Name: pp502x_usb_cablearm
  *
  * Description:
- *   Arm the cable-detect interrupt for the level opposite to the present
- *   one, or disarm it.
+ *   Arm or disarm the cable-detect interrupt.
  *
  ****************************************************************************/
 
@@ -381,34 +365,21 @@ static void pp502x_usb_cablearm(bool arm)
 {
   irqstate_t flags = enter_critical_section();
 
-  modifyreg32(PP502X_USB_GPIOL(USB_GPIO_INT_EN), USB_VBUS_PIN, 0);
-
   if (!arm)
     {
-      up_disable_irq(PP502X_IRQ_GPIO2);
-      irq_detach(PP502X_IRQ_GPIO2);
+      pp502x_gpio_irq_attach(GPIO_USB_VBUS, PP502X_GPIO_INTR_CHANGE, NULL,
+                             NULL);
       g_armed = false;
       leave_critical_section(flags);
       return;
     }
 
-  modifyreg32(PP502X_USB_GPIOL(USB_GPIO_ENABLE), 0, USB_VBUS_PIN);
-  modifyreg32(PP502X_USB_GPIOL(USB_GPIO_OUTPUT_EN), USB_VBUS_PIN, 0);
+  pp502x_gpio_set_function(GPIO_USB_VBUS, true);
+  pp502x_gpio_setdir(GPIO_USB_VBUS, false);
 
-  if (pp502x_usb_ci_cable(&g_lower))
-    {
-      modifyreg32(PP502X_USB_GPIOL(USB_GPIO_INT_LEV), USB_VBUS_PIN, 0);
-    }
-  else
-    {
-      modifyreg32(PP502X_USB_GPIOL(USB_GPIO_INT_LEV), 0, USB_VBUS_PIN);
-    }
-
-  putreg32(USB_VBUS_PIN, PP502X_USB_GPIOL(USB_GPIO_INT_CLR));
-  modifyreg32(PP502X_USB_GPIOL(USB_GPIO_INT_EN), 0, USB_VBUS_PIN);
-
-  irq_attach(PP502X_IRQ_GPIO2, pp502x_usb_cableisr, NULL);
-  up_enable_irq(PP502X_IRQ_GPIO2);
+  pp502x_gpio_irq_attach(GPIO_USB_VBUS, PP502X_GPIO_INTR_CHANGE,
+                         pp502x_usb_cableisr, NULL);
+  pp502x_gpio_enable_irq(GPIO_USB_VBUS);
   g_armed = true;
 
   leave_critical_section(flags);
