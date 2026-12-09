@@ -49,5 +49,5 @@ CHIP_CSRCS += pp502x_i2c.c
 endif
 
 ifeq ($(CONFIG_PP502X_USBDEV),y)
-CHIP_CSRCS += pp502x_cacheops.c pp502x_usb_ci.c pp502x_usb_ci_lower.c
+CHIP_CSRCS += pp502x_usb_ci.c pp502x_usb_ci_lower.c
 endif
