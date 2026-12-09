@@ -53,4 +53,6 @@ int pp502x_dev_gpio_init(void);
 
 #endif /* __ASSEMBLY__ */
 
+int pp502x_cp15test_register(void);
+
 #endif /* __BOARDS_ARM_PP502X_APPLE_IPOD_VIDEO_SRC_APPLE_IPOD_VIDEO_H */

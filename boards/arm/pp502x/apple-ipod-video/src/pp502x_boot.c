@@ -102,5 +102,7 @@ void board_late_initialize(void)
 #if defined(CONFIG_PP502X_I2C) && defined(CONFIG_I2C_DRIVER)
   pp502x_i2c_register(0);
 #endif
+
+  pp502x_cp15test_register();
 }
 #endif

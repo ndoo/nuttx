@@ -22,7 +22,7 @@
 
 include $(TOPDIR)/Make.defs
 
-CSRCS = pp502x_boot.c
+CSRCS = pp502x_boot.c pp502x_cp15test.c
 
 ifeq ($(CONFIG_DEV_GPIO),y)
 CSRCS += pp502x_gpio.c
