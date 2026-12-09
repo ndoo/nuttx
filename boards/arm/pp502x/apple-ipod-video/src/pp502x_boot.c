@@ -145,5 +145,7 @@ void board_late_initialize(void)
       syslog(LOG_ERR, "Failed to initialize the RTC: %d\n", ret);
     }
 #endif
+
+  pp502x_cp15test_register();
 }
 #endif

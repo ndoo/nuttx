@@ -461,6 +461,7 @@ config ARCH_CHIP_PP502X
 	select ARCH_HAVE_DYNAMIC_UDELAY
 	select ARCH_HAVE_RAMFUNCS
 	select ARCH_RAMFUNCS
+	select ARCH_HAVE_RESET
 	---help---
 		PortalPlayer PP502x architectures (ARM7TDMI).  Only the main core
 		runs; the coprocessor stays asleep.
