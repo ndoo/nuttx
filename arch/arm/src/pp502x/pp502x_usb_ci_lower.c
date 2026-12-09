@@ -44,7 +44,7 @@
 #include <nuttx/signal.h>
 #include <nuttx/wqueue.h>
 #include <nuttx/usb/pp502x_usb_ci.h>
-#include <arch/chip/pp502x_cache.h>
+#include <nuttx/cache.h>
 
 #include <arch/board/board.h>
 
@@ -87,6 +87,24 @@ static void pp502x_usb_schedule(unsigned int delay_ms);
  * Private Data
  ****************************************************************************/
 
+/* IRAM and the registers are not cached: skip the whole-cache operation */
+
+static void pp502x_usb_ci_clean(FAR const void *addr, size_t len)
+{
+  if ((uintptr_t)addr < PP502X_IRAM_BASE)
+    {
+      up_clean_dcache((uintptr_t)addr, (uintptr_t)addr + len);
+    }
+}
+
+static void pp502x_usb_ci_invalidate(FAR const void *addr, size_t len)
+{
+  if ((uintptr_t)addr < PP502X_IRAM_BASE)
+    {
+      up_invalidate_dcache((uintptr_t)addr, (uintptr_t)addr + len);
+    }
+}
+
 static struct pp502x_ci_lower_s g_lower =
 {
   .base       = USB_CI_BASE,
@@ -106,8 +124,8 @@ static struct pp502x_ci_lower_s g_lower =
     .burst    = PP502X_CI_KEEP,
   },
   .cable      = pp502x_usb_ci_cable,
-  .clean      = pp502x_cache_clean,
-  .invalidate = pp502x_cache_flush,
+  .clean      = pp502x_usb_ci_clean,
+  .invalidate = pp502x_usb_ci_invalidate,
   .event      = pp502x_usb_ci_event,
   .current    = pp502x_usb_ci_current,
 };
